@@ -1473,7 +1473,7 @@ const OV={
     box.innerHTML=html;box.classList.remove('swap');fitAll(box)},
   close(){const b=this.el();b.classList.add('hide');setTimeout(()=>{b.classList.remove('show','hide');b.innerHTML=''},220)},
   tapWait(ms,minMs=900){return new Promise(res=>{const b=this.el(),t0=performance.now();let done=false;
-    const bar=b.querySelector('.b-bar i');if(bar){bar.style.transition='none';bar.style.transform='scaleX(0)';void bar.offsetWidth;bar.style.transition=`transform ${ms}ms linear`;bar.style.transform='scaleX(1)'}
+    const bar=b.querySelector('.b-bar i');if(bar){bar.style.transition='none';bar.style.transform='scaleX(1)';void bar.offsetWidth;bar.style.transition=`transform ${ms}ms linear`;bar.style.transform='scaleX(0)'}
     const go=()=>{if(done)return;done=true;clearTimeout(tm);b.removeEventListener('pointerdown',tap);res()};
     const tap=()=>{if(performance.now()-t0>minMs)go()};const tm=setTimeout(go,ms);b.addEventListener('pointerdown',tap)})}
 };
