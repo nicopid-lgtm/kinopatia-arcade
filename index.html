@@ -1594,7 +1594,7 @@ const LB={
   save(j){if(j&&j.ok){this.cache=j;store.set('knp_lbc_'+ED_KEY,j)}return j},
   async get(){const p=getPlayer();
     if(!LIVE)return this.save(LOCAL.board(p&&p.id));
-    const r=await fetch(`${LB_URL}?edition=${encodeURIComponent(ED_KEY)}&id=${encodeURIComponent(p?p.id:'')}`);return this.save(await r.json())},
+    const r=await fetch(`${LB_URL}?edition=${encodeURIComponent(ED_KEY)}&id=${encodeURIComponent(p?p.id:'')}&t=${Date.now()}`,{cache:'no-store'});return this.save(await r.json())},
   async post(body){const r=await fetch(LB_URL,{method:'POST',body:JSON.stringify(body)});return this.save(await r.json())},
   async register(p,score){
     if(isClosed())return this.get();
@@ -1682,9 +1682,10 @@ $('regForm').addEventListener('submit',e=>{
 });
 $('play').addEventListener('click',()=>{beep(660,.05);start()});
 $('again').addEventListener('click',start);
-$('newmix').addEventListener('click',()=>{renderHome();show('title');document.querySelector('.title-scroll').scrollTop=0;fitAll($('title'))});
+$('newmix').addEventListener('click',()=>{renderHome();LB.get().then(()=>renderHome()).catch(()=>{});show('title');document.querySelector('.title-scroll').scrollTop=0;fitAll($('title'))});
 const expTg=$('expTg');const syncExp=()=>expTg.setAttribute('aria-checked',String(explainAll()));syncExp();
 expTg.addEventListener('click',()=>{store.set('knp_explain_all',!explainAll());syncExp();beep(explainAll()?900:600,.05)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('title').classList.contains('active'))LB.get().then(()=>renderHome()).catch(()=>{})});
 $('sign2').textContent=E.sign;
 renderPrizes();
 newMix();

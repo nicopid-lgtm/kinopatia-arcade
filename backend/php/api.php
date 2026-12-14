@@ -6,7 +6,7 @@
  * Le email non vengono mai restituite al gioco.
  */
 const ALLOWED_ORIGINS = ['https://arcade.kinopatia.com', 'https://nicopid-lgtm.github.io'];
-const MAX_SCORE = 300;
+const MAX_SCORE = 1000;
 const TOP_N = 10;   // in classifica pubblica si vedono i primi 10 (più la propria riga); l'elenco completo è solo nel pannello admin
 const DB_FILE = __DIR__ . '/data/arcade.sqlite';
 // Chiusura delle classifiche: dopo questa data/ora non si accettano più iscrizioni né punteggi
@@ -33,7 +33,7 @@ function db() {
       PRIMARY KEY(id, edition))');
   return $pdo;
 }
-function out($o) { header('Content-Type: application/json; charset=utf-8'); echo json_encode($o, JSON_UNESCAPED_UNICODE); exit; }
+function out($o) { header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store, max-age=0'); echo json_encode($o, JSON_UNESCAPED_UNICODE); exit; }
 function clean($v, $n) { return mb_substr(trim(str_replace(['<','>'], '', (string)($v ?? ''))), 0, $n); }
 function short_name($n) { $p = preg_split('/\s+/', trim($n)); return count($p) > 1 ? $p[0] . ' ' . mb_strtoupper(mb_substr(end($p), 0, 1)) . '.' : $p[0]; }
 
@@ -85,7 +85,7 @@ if (($b['action'] ?? '') === 'register') {
 if (($b['action'] ?? '') === 'score') {
   if (!$any) out(['ok' => false, 'error' => 'unknown']);
   if (!hash_equals($any['pkey'], $key)) out(['ok' => false, 'error' => 'forbidden']);
-  if ($cur) $pdo->prepare('UPDATE players SET record=MAX(record,CAST(? AS INTEGER)),games=games+1,updated_at=? WHERE id=? AND edition=?')->execute([$score,$now,$id,$edition]);
+  if ($cur) $pdo->prepare('UPDATE players SET record=MAX(record,CAST(? AS INTEGER)),games=games+1,updated_at=CASE WHEN CAST(? AS INTEGER)>CAST(record AS INTEGER) THEN ? ELSE updated_at END WHERE id=? AND edition=?')->execute([$score,$score,$now,$id,$edition]);
   else $pdo->prepare('INSERT INTO players(id,edition,pkey,name,company,email,consent,record,games,created_at,updated_at) VALUES(?,?,?,?,?,?,?,CAST(? AS INTEGER),1,?,?)')->execute([$id,$edition,$any['pkey'],$any['name'],$any['company'],$any['email'],$any['consent'],$score,$now,$now]);
   out(board($edition, $id));
 }
