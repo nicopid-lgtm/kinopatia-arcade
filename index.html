@@ -258,7 +258,7 @@ form input:focus{border-color:var(--ink)}
 .b-bar{height:4px;background:rgba(0,0,0,.2);border-radius:4px;margin-top:34px;overflow:hidden}
 .b-bar i{display:block;height:100%;background:#fff;transform-origin:left}
 .b-note{margin-top:16px;font-size:13px;opacity:.75;line-height:1.4}
-.b-tap{margin-top:14px;font-size:11px;letter-spacing:.24em;opacity:.8}
+.b-tap{margin-top:30px;font-size:11px;letter-spacing:.24em;opacity:.8;animation:tapp 1.6s ease-in-out infinite}@keyframes tapp{50%{opacity:.35}}
 /* ORNAMENTI */
 .orn{border-radius:50%}
 .orn::before{content:"";position:absolute;left:41%;width:18%;top:-7%;height:9%;background:linear-gradient(90deg,#9c8f62,#e8dcae,#9c8f62);border-radius:2px}
@@ -1473,14 +1473,14 @@ const OV={
     box.innerHTML=html;box.classList.remove('swap');fitAll(box)},
   close(){const b=this.el();b.classList.add('hide');setTimeout(()=>{b.classList.remove('show','hide');b.innerHTML=''},220)},
   tapWait(ms,minMs=900){return new Promise(res=>{const b=this.el(),t0=performance.now();let done=false;
-    const bar=b.querySelector('.b-bar i');if(bar){bar.style.transition='none';bar.style.transform='scaleX(1)';void bar.offsetWidth;bar.style.transition=`transform ${ms}ms linear`;bar.style.transform='scaleX(0)'}
+    const bar=ms>0?b.querySelector('.b-bar i'):null;if(bar){bar.style.transition='none';bar.style.transform='scaleX(1)';void bar.offsetWidth;bar.style.transition=`transform ${ms}ms linear`;bar.style.transform='scaleX(0)'}
     const go=()=>{if(done)return;done=true;clearTimeout(tm);b.removeEventListener('pointerdown',tap);res()};
-    const tap=()=>{if(performance.now()-t0>minMs)go()};const tm=setTimeout(go,ms);b.addEventListener('pointerdown',tap)})}
+    const tap=()=>{if(performance.now()-t0>minMs)go()};const tm=ms>0?setTimeout(go,ms):0;b.addEventListener('pointerdown',tap)})}
 };
 const briefHTML=g=>`<div class="b-top"><span>RISCALDAMENTO ${warmTotal-warm.length}/${warmTotal}</span><span>${g.name.toUpperCase()}</span></div>
   ${briefArt(g)}<div class="b-verb">${g.verb}</div><p class="b-how">${g.how}</p>
   <p class="b-note">Giro di prova: più lento e gratis, gli errori non costano vite.</p>
-  <div class="b-bar"><i></i></div><div class="b-tap">TOCCA QUANDO SEI PRONTO</div>`;
+  <div class="b-tap">TOCCA PER INIZIARE</div>`;
 const quickHTML=g=>`<div class="ov-center"><div class="b-top"><span>SHOT ${String(shot).padStart(2,'0')}</span><span>${'SPEED '+level}</span></div><div class="b-verb big">${g.verb}</div><div class="b-sub">${g.name}</div></div>`;
 const resultHTML=(ok,msg)=>`<div class="ov-center"><div class="res-badge ${ok?'ok':'ko'}">${ok?'✓':'✕'}</div><div class="b-verb big">${ok?'APPROVATO':(warmup?'QUASI!':'REVISIONE')}</div><div class="b-sub">${msg}</div></div>`;
 const revealHTML=(seen,nNew)=>`<div class="ov-center rv"><div class="b-top"><span>IL TUO MIX #${MIX.no}</span><span>${MIX.deck.length} GIOCHI SU ${GAMES.length}</span></div>
@@ -1498,7 +1498,7 @@ async function next(){
   last=g.id; shot++; setLvl();
   $('stage').innerHTML=''; $('timerbar').style.transform='scaleX(1)'; $('timer').classList.remove('warn');
   beep(880,.06);
-  if(warmup){await OV.set(briefHTML(g));markSeen(g.id);await OV.tapWait(BRIEF_MS)}
+  if(warmup){await OV.set(briefHTML(g));markSeen(g.id);await OV.tapWait(0,600)}
   else{await OV.set(quickHTML(g));await wait(QUICK_MS)}
   ended=false;
   const s = warmup ? 1/1.3 : 1+level*SPEED_STEP;
