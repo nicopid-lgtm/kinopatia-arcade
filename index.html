@@ -1498,7 +1498,7 @@ async function next(){
   last=g.id; shot++; setLvl();
   $('stage').innerHTML=''; $('timerbar').style.transform='scaleX(1)'; $('timer').classList.remove('warn');
   beep(880,.06);
-  if(warmup){await OV.set(briefHTML(g));markSeen(g.id);await OV.tapWait(0,600)}
+  if(warmup){await OV.set(briefHTML(g));await OV.tapWait(0,600)}
   else{await OV.set(quickHTML(g));await wait(QUICK_MS)}
   ended=false;
   const s = warmup ? 1/1.3 : 1+level*SPEED_STEP;
@@ -1519,6 +1519,7 @@ function tick(){
 async function end(ok){
   if(ended)return; ended=true; cancelAnimationFrame(raf);
   cur.cleanup&&cur.cleanup();
+  if(warmup&&last)markSeen(last);
   if(ok){score++;$('sc').textContent=score;beep(1200,.09,'square',.05);setTimeout(()=>beep(1600,.12,'square',.05),80)}
   else{if(!warmup){lives--;renderLives()}beep(140,.25,'sawtooth',.06);buzz(120)}
   await wait(ok?350:850); // il tempo di vedere la soluzione nel gioco
