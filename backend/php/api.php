@@ -9,6 +9,10 @@ const ALLOWED_ORIGINS = ['https://arcade.kinopatia.com', 'https://nicopid-lgtm.g
 const MAX_SCORE = 300;
 const TOP_N = 20;
 const DB_FILE = __DIR__ . '/data/arcade.sqlite';
+// Chiusura delle classifiche: dopo questa data/ora non si accettano più iscrizioni né punteggi
+// e la classifica mostra solo il vincitore. Le edizioni non elencate restano sempre aperte.
+const CLOSES = ['natale' => '2027-01-06T23:59:59+01:00'];
+function is_closed($edition) { return isset(CLOSES[$edition]) && time() > strtotime(CLOSES[$edition]); }
 const EXPORT_KEY = 'CAMBIA-QUESTA-CHIAVE';   // per scaricare il CSV degli iscritti: api.php?export=CHIAVE
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -37,10 +41,12 @@ function board($edition, $id) {
   $st = db()->prepare('SELECT id,name,company,record FROM players WHERE edition=? AND CAST(record AS INTEGER)>0 ORDER BY CAST(record AS INTEGER) DESC, updated_at ASC');
   $st->execute([$edition]); $rows = $st->fetchAll(PDO::FETCH_ASSOC);
   $me = 0; foreach ($rows as $i => $r) if ($r['id'] === $id) { $me = $i + 1; break; }
+  $closed = is_closed($edition);
+  if ($closed) { $rows = array_slice($rows, 0, 1); $me = 0; }   // chiusa: resta solo il vincitore
   $list = [];
   foreach (array_slice($rows, 0, TOP_N) as $r) $list[] = ['name' => short_name($r['name']), 'company' => $r['company'], 'score' => (int)$r['record'], 'me' => $r['id'] === $id];
   if ($me > TOP_N) { $r = $rows[$me - 1]; $list[] = ['name' => short_name($r['name']), 'company' => $r['company'], 'score' => (int)$r['record'], 'me' => true, 'pos' => $me]; }
-  return ['ok' => true, 'rows' => $list, 'me' => $me, 'total' => count($rows)];
+  return ['ok' => true, 'rows' => $list, 'me' => $me, 'total' => count($rows), 'closed' => $closed];
 }
 
 // export CSV per Kinopatia (protetto da chiave)
@@ -58,6 +64,7 @@ $b = json_decode(file_get_contents('php://input'), true);
 if (!is_array($b)) out(['ok' => false, 'error' => 'bad_json']);
 $id = clean($b['id'] ?? '', 40); $key = clean($b['key'] ?? '', 60); $edition = clean($b['edition'] ?? 'natale', 20);
 $score = (int)($b['score'] ?? 0); if ($score < 0 || $score > MAX_SCORE) $score = 0;
+if (is_closed($edition)) out(['ok' => false, 'error' => 'closed']);
 $now = gmdate('c'); $pdo = db();
 
 $any = $pdo->prepare('SELECT * FROM players WHERE id=? LIMIT 1'); $any->execute([$id]); $any = $any->fetch(PDO::FETCH_ASSOC);

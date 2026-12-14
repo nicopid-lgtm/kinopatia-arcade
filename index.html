@@ -737,7 +737,7 @@ const EDITIONS={
     koMsgs:['Il cliente: «Proviamo un’altra strada?»','Revisione 14_FINAL_def_v2.','L’art director ha sospirato.','Il render è crashato al 99%.','«Ci ho pensato in ferie, cambiamo tutto.»','Il legal ha delle osservazioni.','Il capo l’ha visto dal telefono, al buio.'],
     koEnd:'Il cliente è andato in ferie.',
     sign:'Auguri da tutto il team Kinopatia ✦',
-    deadline:'6 gennaio 2027', deadlineISO:'2027-01-06T23:59:00',
+    deadline:'6 gennaio 2027', deadlineISO:'2027-01-06T23:59:59+01:00',
     prizes:[{r:'1°',m:'ORO',t:'Gloria eterna. Almeno fino al prossimo Natale.'},{r:'2°',m:'ARGENTO',t:'Gloria, quasi eterna.'},{r:'3°',m:'BRONZO',t:'Gloria. Vale lo stesso.'}],
   },
   classic:{
@@ -754,7 +754,7 @@ const EDITIONS={
     koMsgs:['Il cliente: «Proviamo un’altra strada?»','Revisione 14_FINAL_def_v2.','L’art director ha sospirato.','Il render è crashato al 99%.','«Mi manca qualcosa, non so cosa.»','Il legal ha delle osservazioni.','Il capo l’ha visto dal telefono, in luminosità minima.'],
     koEnd:'Il cliente ha chiamato un altro studio.',
     sign:'Un saluto da tutto il team Kinopatia ✦',
-    deadline:'31 marzo 2027', deadlineISO:'2027-03-31T23:59:00',
+    deadline:'31 marzo 2027', deadlineISO:'2027-03-31T23:59:59+02:00',
     prizes:[{r:'1°',m:'ORO',t:'Gloria eterna. Almeno fino alla prossima edizione.'},{r:'2°',m:'ARGENTO',t:'Gloria, quasi eterna.'},{r:'3°',m:'BRONZO',t:'Gloria. Vale lo stesso.'}],
   },
 };
@@ -1565,6 +1565,7 @@ async function start(){
 const LB_URL='https://kinopatia.com/arcade-api/api.php';
 const LIVE=!!LB_URL;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const isClosed=()=>Date.now()>new Date(E.deadlineISO).getTime();
 const getPlayer=()=>store.get('knp_player',null);
 const setPlayer=p=>store.set('knp_player',p);
 const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
@@ -1586,9 +1587,11 @@ const LB={
     const r=await fetch(`${LB_URL}?edition=${encodeURIComponent(ED_KEY)}&id=${encodeURIComponent(p?p.id:'')}`);return this.save(await r.json())},
   async post(body){const r=await fetch(LB_URL,{method:'POST',body:JSON.stringify(body)});return this.save(await r.json())},
   async register(p,score){
+    if(isClosed())return this.get();
     if(!LIVE){LOCAL.put(p,score);return this.save(LOCAL.board(p.id))}
     return this.post({action:'register',id:p.id,key:p.key,name:p.name,company:p.company,email:p.email,consent:true,edition:ED_KEY,score})},
   async submit(p,score){
+    if(isClosed())return this.get();
     if(!LIVE){LOCAL.put(p,score);return this.save(LOCAL.board(p.id))}
     const j=await this.post({action:'score',id:p.id,key:p.key,edition:ED_KEY,score});
     if(j&&j.error==='unknown'&&p.email)return this.register(p,score);
@@ -1602,19 +1605,25 @@ function renderPrizes(){
     <div class="pz-row">${P.slice(1).map((p,i)=>`<div class="pz ${i?'bronze':'silver'}"><div class="pz-r">${p.r}<small>${p.m}</small></div><div class="pz-t">${p.t}</div></div>`).join('')}</div>`;
   const days=Math.ceil((new Date(E.deadlineISO)-new Date())/864e5);
   $('deadline1').textContent= days>1?`CHIUDE TRA ${days} GIORNI`: days===1?'CHIUDE DOMANI':'CLASSIFICA CHIUSA';
-  $('deadline2').textContent='chiude il '+E.deadline;
-  $('terms').textContent=`Classifica valida fino al ${E.deadline}. Si gioca solo per la gloria: nessun premio in palio. I dati servono solo per la classifica e per contattarti. In classifica compaiono solo nome abbreviato e azienda.`;
-  document.querySelector('.lb-demo').textContent=LIVE?'Classifica in tempo reale · aggiornata a ogni partita':'DEMO · la classifica condivisa si attiva con la versione pubblicata';
+  $('deadline2').textContent=(isClosed()?'chiusa il ':'chiude il ')+E.deadline;
+  $('terms').textContent=`${isClosed()?'Classifica chiusa il':'Classifica valida fino al'} ${E.deadline}. Si gioca solo per la gloria: nessun premio in palio. I dati servono solo per la classifica e per contattarti. In classifica compaiono solo nome abbreviato e azienda.`;
+  document.querySelector('.lb-demo').textContent=LIVE?(isClosed()?'Edizione conclusa · resta il vincitore':'Classifica in tempo reale · aggiornata a ogni partita'):'DEMO · la classifica condivisa si attiva con la versione pubblicata';
 }
 function renderLB(myScore,loading){$('lbRows').innerHTML=lbHTML(myScore,loading,true);renderHome()}
 function renderHome(loading){
   const p=getPlayer(), best=store.get('knp_best_'+ED_KEY,0);
   $('homeLB').innerHTML=lbHTML(best,loading,best>0);
-  $('welcome').innerHTML=p?`Bentornato, <b>${esc(p.name.split(' ')[0])}</b>! Il tuo record: <b>${best}</b>${LB.cache.me?` · sei <b>#${LB.cache.me}</b> in classifica`:''}.`
+  $('welcome').innerHTML=p?`Bentornato, <b>${esc(p.name.split(' ')[0])}</b>! Il tuo record: <b>${best}</b>${LB.cache.me&&!isClosed()?` · sei <b>#${LB.cache.me}</b> in classifica`:''}.`
     :'Benvenuti nella sala giochi di Kinopatia ✦';
 }
 function lbHTML(myScore,loading,ghost){
   const p=getPlayer(), c=LB.cache;
+  if(isClosed()){
+    const w=c.rows[0];
+    if(loading&&!w)return '<div class="lb-load">Aggiorno la classifica…</div>';
+    return w?`<div class="lb-row first p1 winner"><span class="pos">1°</span><span class="who">${esc(w.name)}<small>${esc(w.company)}</small></span><span class="pts">${w.score}</span></div><div class="lb-empty">Vincitore di ${esc(E.tag)}. Classifica chiusa il ${esc(E.deadline)}: grazie a tutti per aver giocato!</div>`
+      :`<div class="lb-empty">Classifica chiusa il ${esc(E.deadline)}. Grazie a tutti per aver giocato!</div>`;
+  }
   const row=(pos,r)=>`<div class="lb-row ${r.me?'mine':''} ${pos===1?'first':''} ${pos<4?'p'+pos:''}"><span class="pos">#${pos}</span><span class="who">${esc(r.name)}<small>${esc(r.company)}</small></span><span class="pts">${r.score}</span></div>`;
   let rows=c.rows.slice(0,5).map((r,i)=>row(i+1,r));
   if(c.me>5){const m=c.rows.find(r=>r.me);if(m)rows.push('<div class="lb-gap">···</div>'+row(c.me,m))}
@@ -1625,6 +1634,7 @@ function lbHTML(myScore,loading,ghost){
 }
 function renderMe(err){
   const p=getPlayer();
+  if(isClosed()){$('reg').style.display='none';$('me').style.display='block';$('me').innerHTML='La classifica è chiusa, ma puoi continuare a giocare per divertirti: il tuo record resta tuo.';return}
   $('reg').style.display=p?'none':'block';
   if(p){$('me').style.display='block';
     const rk=LB.cache.me;
@@ -1643,7 +1653,7 @@ function gameOver(){
   (p?LB.submit(p,best):LB.get()).then(j=>{
     const lost=j&&j.ok===false&&['unknown','forbidden','invalid'].includes(j.error);
     if(lost)store.set('knp_player',null);
-    renderLB(best);renderMe(!lost&&j&&j.ok===false?'Classifica non aggiornata (codice: '+esc(j.error||'?')+'). Riprova tra poco.':'');
+    renderLB(best);renderMe(!lost&&j&&j.ok===false&&j.error!=='closed'?'Classifica non aggiornata (codice: '+esc(j.error||'?')+'). Riprova tra poco.':'');
     if(lost){const f=$('regForm');if(f&&!f.querySelector('.reg-err')){const m=document.createElement('p');m.className='reg-err';m.textContent='Il tuo profilo non risulta in classifica: registrati di nuovo (30 secondi) e il record viene inviato subito.';f.appendChild(m)}}
   }).catch(()=>{renderLB(best);renderMe(p?NET_ERR:'')});
 }
