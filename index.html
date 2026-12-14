@@ -1488,7 +1488,7 @@ const revealHTML=(seen,nNew)=>`<div class="ov-center rv"><div class="b-top"><spa
   <div class="b-verb big">${MIX.mod.n.toUpperCase()}</div><div class="b-sub">${MIX.mod.d}</div>
   <div class="rv-list">${MIX.deck.map((g,i)=>`<span class="${seen.includes(g.id)?'':'new'}" style="animation-delay:${200+i*70}ms">${g.name}</span>`).join('')}</div>
   <p class="b-note">${nNew?(nNew===1?'Un gioco nuovo: prima te lo spieghiamo con un giro di prova.':`${nNew} giochi nuovi: prima te li spieghiamo con un giro di prova.`):'Li conosci già tutti: niente prova, si parte subito.'}</p>
-  <div class="b-bar"><i></i></div><div class="b-tap">TOCCA PER INIZIARE</div></div>`;
+  <div class="b-tap">TOCCA PER INIZIARE</div></div>`;
 const noticeHTML=(top,title,msg)=>`<div class="ov-center"><div class="b-top"><span>${top}</span><span></span></div><div class="b-verb big">${title}</div><div class="b-sub">${msg}</div></div>`;
 
 async function next(){
@@ -1549,7 +1549,7 @@ async function start(){
   // negativo su tutta la schermata di gioco (sfondo compreso), così le scritte restano leggibili; le spiegazioni restano in positivo
   $('stage').style.filter='';$('game').style.filter=m.filter||'';$('brief').style.filter=m.filter||'';
   renderLives();setLvl();show('game');
-  beep(520,.06);await OV.set(revealHTML(seen,warmTotal));await OV.tapWait(4200,700);
+  beep(520,.06);await OV.set(revealHTML(seen,warmTotal));await OV.tapWait(0,700);
   next();
 }
 
