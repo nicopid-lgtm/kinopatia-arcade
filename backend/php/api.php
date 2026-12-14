@@ -7,7 +7,7 @@
  */
 const ALLOWED_ORIGINS = ['https://arcade.kinopatia.com', 'https://nicopid-lgtm.github.io'];
 const MAX_SCORE = 300;
-const TOP_N = 20;
+const TOP_N = 10;   // in classifica pubblica si vedono i primi 10 (più la propria riga); l'elenco completo è solo nel pannello admin
 const DB_FILE = __DIR__ . '/data/arcade.sqlite';
 // Chiusura delle classifiche: dopo questa data/ora non si accettano più iscrizioni né punteggi
 // e la classifica mostra solo il vincitore. Le edizioni non elencate restano sempre aperte.

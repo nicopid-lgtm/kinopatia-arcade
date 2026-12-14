@@ -1625,8 +1625,8 @@ function lbHTML(myScore,loading,ghost){
       :`<div class="lb-empty">Classifica chiusa il ${esc(E.deadline)}. Grazie a tutti per aver giocato!</div>`;
   }
   const row=(pos,r)=>`<div class="lb-row ${r.me?'mine':''} ${pos===1?'first':''} ${pos<4?'p'+pos:''}"><span class="pos">#${pos}</span><span class="who">${esc(r.name)}<small>${esc(r.company)}</small></span><span class="pts">${r.score}</span></div>`;
-  let rows=c.rows.slice(0,5).map((r,i)=>row(i+1,r));
-  if(c.me>5){const m=c.rows.find(r=>r.me);if(m)rows.push('<div class="lb-gap">···</div>'+row(c.me,m))}
+  let rows=c.rows.slice(0,10).map((r,i)=>row(i+1,r));
+  if(c.me>10){const m=c.rows.find(r=>r.me);if(m)rows.push('<div class="lb-gap">···</div>'+row(c.me,m))}
   if(!rows.length&&!loading)rows.push('<div class="lb-empty">Nessuno in classifica: il primo posto è libero!</div>');
   if(!p&&ghost){const wr=LB.wouldRank(myScore);rows.push(`<div class="lb-row ghost"><span class="pos">#${wr}</span><span class="who">Tu <small>non ancora in classifica</small></span><span class="pts">${myScore}</span></div>`)}
   if(loading)rows.unshift('<div class="lb-load">Aggiorno la classifica…</div>');
