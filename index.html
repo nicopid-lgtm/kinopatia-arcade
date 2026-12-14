@@ -328,6 +328,11 @@ form input:focus{border-color:var(--ink)}
 .prizes-note{font-size:12px;color:var(--mute);line-height:1.5;margin-top:12px}
 .playbar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:30px 22px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
 .playbar .btn{width:100%;font-size:17px;padding:22px}
+.explain{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px;font-size:13px;color:var(--mute)}
+.sw{position:relative;flex:none;width:46px;height:27px;border-radius:14px;border:0;background:#3a3a3a;cursor:pointer;transition:background .2s;padding:0}
+.sw i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--acc)}
+.sw[aria-checked=true] i{transform:translateX(19px)}
 .sign{margin-top:28px;font-family:var(--disp);font-size:15px;font-weight:700;text-align:center;color:var(--acc2);line-height:1.4}
 
 /* GAME OVER v5 */
@@ -357,7 +362,7 @@ form input:focus{border-color:var(--ink)}
 #over .row .btn{flex:1;padding:18px 10px;font-size:14px}
 
 /* ===== HOME v6 ===== */
-.title-scroll{padding:0 0 130px}
+.title-scroll{padding:0 0 175px}
 .poster{position:relative;margin:0 0 6px;padding:22px 22px 26px;border-radius:0 0 34px 34px;overflow:hidden;
   background:radial-gradient(110% 70% at 70% 18%, color-mix(in srgb,var(--acc) 42%,var(--gbg,#050505)) 0%, var(--gbg,#050505) 72%);
   box-shadow:0 20px 50px rgba(0,0,0,.45)}
@@ -626,10 +631,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="outro-k" data-logo></div>
         <div class="sign" id="sign"></div>
         <div class="foot">MADE BY <a href="https://kinopatia.com">KINOPATIA</a> · PULA, ISTRIA</div>
-        <button class="link tut-reset" id="resetTut">Rivedi le spiegazioni dei giochi</button>
       </div>
     </div>
-    <div class="playbar"><button class="btn acc" id="play">GIOCA</button></div>
+    <div class="playbar"><div class="explain"><span>Rivedi sempre le spiegazioni</span><button class="sw" id="expTg" role="switch" aria-checked="false" aria-label="Rivedi sempre le spiegazioni dei giochi"><i></i></button></div><button class="btn acc" id="play">GIOCA</button></div>
   </section>
 
   <!-- GAME -->
@@ -1487,7 +1491,7 @@ const revealHTML=(seen,nNew)=>`<div class="ov-center rv"><div class="b-top"><spa
   <div class="rv-ic">${MOD_IC[MIX.mod.n]||'✦'}</div><div class="rv-k">MODIFICATORE</div>
   <div class="b-verb big">${MIX.mod.n.toUpperCase()}</div><div class="b-sub">${MIX.mod.d}</div>
   <div class="rv-list">${MIX.deck.map((g,i)=>`<span class="${seen.includes(g.id)?'':'new'}" style="animation-delay:${200+i*70}ms">${g.name}</span>`).join('')}</div>
-  <p class="b-note">${nNew?(nNew===1?'Un gioco nuovo: prima te lo spieghiamo con un giro di prova.':`${nNew} giochi nuovi: prima te li spieghiamo con un giro di prova.`):'Li conosci già tutti: niente prova, si parte subito.'}</p>
+  <p class="b-note">${explainAll()?'Spiegazioni attive: prima un giro di prova di ogni gioco.':nNew?(nNew===1?'Un gioco nuovo: prima te lo spieghiamo con un giro di prova.':`${nNew} giochi nuovi: prima te li spieghiamo con un giro di prova.`):'Li conosci già tutti: niente prova, si parte subito.'}</p>
   <div class="b-tap">TOCCA PER INIZIARE</div></div>`;
 const noticeHTML=(top,title,msg)=>`<div class="ov-center"><div class="b-top"><span>${top}</span><span></span></div><div class="b-verb big">${title}</div><div class="b-sub">${msg}</div></div>`;
 
@@ -1537,13 +1541,14 @@ async function end(ok){
   next();
 }
 const getSeen=()=>store.get('knp_seen',[]);
+const explainAll=()=>store.get('knp_explain_all',false)===true;
 function markSeen(id){const a=getSeen();if(!a.includes(id)){a.push(id);store.set('knp_seen',a)}}
 async function start(){
   if(MIX.used)newMix(); MIX.used=true;   // ogni partita è un mix nuovo, svelato all'avvio
   const m=MIX.mod, seen=getSeen();
   score=0;shot=0;maxLives=m.lives||3;lives=maxLives;level=0;last=null;speedWins=0;
-  // spiegazioni solo per i giochi mai visti; se li conosci tutti si parte subito con la velocità
-  warm=MIX.deck.filter(g=>!seen.includes(g.id)).sort(()=>Math.random()-.5); warmTotal=warm.length; warmup=warm.length>0;
+  // spiegazioni: di default solo per i giochi mai visti; con l'interruttore in home, sempre tutte e 6
+  warm=MIX.deck.filter(g=>explainAll()||!seen.includes(g.id)).sort(()=>Math.random()-.5); warmTotal=warm.length; warmup=warm.length>0;
   if(!warmup)level=1+(m.level||0);
   $('sc').textContent='0';
   $('modtag').textContent=m.n==='Classico'?'':m.n.toUpperCase();
@@ -1658,7 +1663,8 @@ $('regForm').addEventListener('submit',e=>{
 $('play').addEventListener('click',()=>{beep(660,.05);start()});
 $('again').addEventListener('click',start);
 $('newmix').addEventListener('click',()=>{renderHome();show('title');document.querySelector('.title-scroll').scrollTop=0;fitAll($('title'))});
-$('resetTut').addEventListener('click',()=>{store.set('knp_seen',[]);$('resetTut').textContent='Fatto: alla prossima partita le rivedi tutte ✓'});
+const expTg=$('expTg');const syncExp=()=>expTg.setAttribute('aria-checked',String(explainAll()));syncExp();
+expTg.addEventListener('click',()=>{store.set('knp_explain_all',!explainAll());syncExp();beep(explainAll()?900:600,.05)});
 $('sign2').textContent=E.sign;
 renderPrizes();
 newMix();
