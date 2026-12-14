@@ -328,6 +328,14 @@ form input:focus{border-color:var(--ink)}
 .prizes-note{font-size:12px;color:var(--mute);line-height:1.5;margin-top:12px}
 .playbar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:30px 22px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
 .playbar .btn{width:100%;font-size:17px;padding:22px}
+.lbstrip{display:flex;gap:6px;width:100%;margin:0 0 10px;padding:0;background:none;border:0;color:var(--ink);text-align:left;font-family:var(--body)}
+.lbstrip .ls{flex:1;min-width:0;display:flex;align-items:center;gap:5px;padding:9px 8px;border-radius:12px;background:rgba(15,15,15,.86);border:1px solid #2a2a2a;backdrop-filter:blur(6px)}
+.lbstrip .ls i{font-style:normal;font-family:var(--disp);font-weight:700;font-size:10px;letter-spacing:.1em;color:var(--mute)}
+.lbstrip .ls.p1 i{color:#F7D774}.lbstrip .ls.p2 i{color:#d9dde3}.lbstrip .ls.p3 i{color:#d39a6a}
+.lbstrip .ls b{flex:1;min-width:0;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbstrip .ls em{font-style:normal;font-family:var(--disp);font-weight:900;font-size:14px;line-height:1}
+.lbstrip .ls.me{border-color:var(--acc)}
+.lbstrip .ls-msg{flex:1;padding:11px 12px;border-radius:12px;background:rgba(15,15,15,.86);border:1px solid #2a2a2a;font-size:12px;color:var(--mute);letter-spacing:.04em}
 .explain{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px;font-size:13px;color:var(--mute)}
 .tgsw{position:relative;flex:none;width:46px;height:27px;border-radius:14px;border:0;background:#3a3a3a;cursor:pointer;transition:background .2s;padding:0}
 .tgsw i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .2s}
@@ -362,14 +370,14 @@ form input:focus{border-color:var(--ink)}
 #over .row .btn{flex:1;padding:18px 10px;font-size:14px}
 
 /* ===== HOME v6 ===== */
-.title-scroll{padding:0 0 175px}
+.title-scroll{padding:0 0 205px}
 .poster{position:relative;margin:0 0 6px;padding:22px 22px 26px;border-radius:0 0 34px 34px;overflow:hidden;
   background:radial-gradient(110% 70% at 70% 18%, color-mix(in srgb,var(--acc) 42%,var(--gbg,#050505)) 0%, var(--gbg,#050505) 72%);
   box-shadow:0 20px 50px rgba(0,0,0,.45)}
 .poster::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 55%,rgba(0,0,0,.35));}
 .poster>*{position:relative;z-index:1}
 .edbadge{font-size:10px;letter-spacing:.2em;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(6px)}
-.hero-art{margin:4px -22px -6px;height:min(72cqw,310px)}
+.hero-art{margin:4px -22px -6px;height:min(64cqw,290px)}
 .poster .kicker{display:inline-block;color:var(--acc2);margin-bottom:10px}
 .poster h1{font-size:clamp(54px,16cqw,76px);line-height:.84}
 .poster h1 span{-webkit-text-stroke:2px var(--ink)}
@@ -633,7 +641,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div class="foot">MADE BY <a href="https://kinopatia.com">KINOPATIA</a> · PULA, ISTRIA</div>
       </div>
     </div>
-    <div class="playbar"><div class="explain"><span>Rivedi sempre le spiegazioni</span><button class="tgsw" id="expTg" role="switch" aria-checked="false" aria-label="Rivedi sempre le spiegazioni dei giochi"><i></i></button></div><button class="btn acc" id="play">GIOCA</button></div>
+    <div class="playbar"><button class="lbstrip" id="lbStrip" type="button" aria-label="Vai alla classifica completa"></button><div class="explain"><span>Rivedi sempre le spiegazioni</span><button class="tgsw" id="expTg" role="switch" aria-checked="false" aria-label="Rivedi sempre le spiegazioni dei giochi"><i></i></button></div><button class="btn acc" id="play">GIOCA</button></div>
   </section>
 
   <!-- GAME -->
@@ -1620,7 +1628,14 @@ function renderPrizes(){
   document.querySelector('.lb-demo').textContent=LIVE?(isClosed()?'Edizione conclusa · resta il vincitore':'Classifica in tempo reale · aggiornata a ogni partita'):'DEMO · la classifica condivisa si attiva con la versione pubblicata';
 }
 function renderLB(myScore,loading){$('lbRows').innerHTML=lbHTML(myScore,loading,true);renderHome()}
+function renderStrip(loading){
+  const el=$('lbStrip');if(!el)return;const c=LB.cache,rows=c.rows||[];
+  if(isClosed()){const w=rows[0];el.innerHTML=w?`<span class="ls p1"><i>1</i><b>${esc(w.name)}</b><em>${w.score}</em></span>`:'<span class="ls-msg">Classifica chiusa. Grazie a tutti!</span>';return}
+  if(!rows.length){el.innerHTML=`<span class="ls-msg">${loading?'Aggiorno la classifica…':'Classifica: il primo posto è libero!'}</span>`;return}
+  el.innerHTML=rows.slice(0,3).map((r,i)=>`<span class="ls p${i+1} ${r.me?'me':''}"><i>${i+1}</i><b>${esc(r.name)}</b><em>${r.score}</em></span>`).join('');
+}
 function renderHome(loading){
+  renderStrip(loading);
   const p=getPlayer(), best=store.get('knp_best_'+ED_KEY,0);
   $('homeLB').innerHTML=lbHTML(best,loading,best>0);
   $('welcome').innerHTML=p?`Bentornato, <b>${esc(p.name.split(' ')[0])}</b>! Il tuo record: <b>${best}</b>${LB.cache.me&&!isClosed()?` · sei <b>#${LB.cache.me}</b> in classifica`:''}.`
@@ -1686,6 +1701,7 @@ $('newmix').addEventListener('click',()=>{renderHome();LB.get().then(()=>renderH
 const expTg=$('expTg');const syncExp=()=>expTg.setAttribute('aria-checked',String(explainAll()));syncExp();
 expTg.addEventListener('click',()=>{store.set('knp_explain_all',!explainAll());syncExp();beep(explainAll()?900:600,.05)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('title').classList.contains('active'))LB.get().then(()=>renderHome()).catch(()=>{})});
+$('lbStrip').addEventListener('click',()=>{const t=document.querySelector('.home-lb');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})});
 $('sign2').textContent=E.sign;
 renderPrizes();
 newMix();
