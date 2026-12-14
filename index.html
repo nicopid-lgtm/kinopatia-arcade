@@ -1591,11 +1591,20 @@ const LOCAL={
 };
 const LB={
   cache:store.get('knp_lbc_'+ED_KEY,{rows:[],me:0,total:0}),
-  save(j){if(j&&j.ok){this.cache=j;store.set('knp_lbc_'+ED_KEY,j)}return j},
+  seq:0,applied:0,stale:false,
+  // una risposta piu' vecchia non puo' mai sovrascrivere una piu' recente (es. il caricamento iniziale che arriva dopo una partita)
+  save(j,n){if(n!=null&&n<this.applied)return j;if(n!=null)this.applied=n;
+    if(j&&j.ok){this.cache=j;this.stale=false;store.set('knp_lbc_'+ED_KEY,j);
+      const m=(j.rows||[]).find(r=>r.me);const b=store.get('knp_best_'+ED_KEY,0);if(m&&m.score>b)store.set('knp_best_'+ED_KEY,m.score)}
+    return j},
   async get(){const p=getPlayer();
     if(!LIVE)return this.save(LOCAL.board(p&&p.id));
-    const r=await fetch(`${LB_URL}?edition=${encodeURIComponent(ED_KEY)}&id=${encodeURIComponent(p?p.id:'')}&t=${Date.now()}`,{cache:'no-store'});return this.save(await r.json())},
-  async post(body){const r=await fetch(LB_URL,{method:'POST',body:JSON.stringify(body)});return this.save(await r.json())},
+    const n=++this.seq;
+    try{const r=await fetch(`${LB_URL}?edition=${encodeURIComponent(ED_KEY)}&id=${encodeURIComponent(p?p.id:'')}&t=${Date.now()}`,{cache:'no-store'});return this.save(await r.json(),n)}
+    catch(e){this.stale=true;throw e}},
+  async post(body){const n=++this.seq;
+    try{const r=await fetch(LB_URL,{method:'POST',body:JSON.stringify(body)});return this.save(await r.json(),n)}
+    catch(e){this.stale=true;throw e}},
   async register(p,score){
     if(isClosed())return this.get();
     if(!LIVE){LOCAL.put(p,score);return this.save(LOCAL.board(p.id))}
@@ -1637,9 +1646,10 @@ function lbHTML(myScore,loading,ghost){
   const row=(pos,r)=>`<div class="lb-row ${r.me?'mine':''} ${pos===1?'first':''} ${pos<4?'p'+pos:''}"><span class="pos">#${pos}</span><span class="who">${esc(r.name)}<small>${esc(r.company)}</small></span><span class="pts">${r.score}</span></div>`;
   let rows=c.rows.slice(0,10).map((r,i)=>row(i+1,r));
   if(c.me>10){const m=c.rows.find(r=>r.me);if(m)rows.push('<div class="lb-gap">···</div>'+row(c.me,m))}
-  if(!rows.length&&!loading)rows.push('<div class="lb-empty">Nessuno in classifica: il primo posto è libero!</div>');
+  if(!rows.length&&!loading)rows.push(LB.stale?'<div class="lb-empty">Non riesco a caricare la classifica: controlla la connessione.</div>':'<div class="lb-empty">Nessuno in classifica: il primo posto è libero!</div>');
   if(!p&&ghost){const wr=LB.wouldRank(myScore);rows.push(`<div class="lb-row ghost"><span class="pos">#${wr}</span><span class="who">Tu <small>non ancora in classifica</small></span><span class="pts">${myScore}</span></div>`)}
   if(loading)rows.unshift('<div class="lb-load">Aggiorno la classifica…</div>');
+  else if(LB.stale&&rows.length)rows.push('<div class="lb-empty">Non riesco ad aggiornare: ti mostro l’ultima classifica salvata.</div>');
   return rows.join('');
 }
 function renderMe(err){
