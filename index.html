@@ -1634,7 +1634,12 @@ function gameOver(){
   $('best').textContent= score>=best&&score>0?'Nuovo record personale ✦':`Il tuo record: ${best}`;
   renderLB(best,true); renderMe();
   show('over'); $('over').scrollTop=0; fitAll($('over'));
-  (p?LB.submit(p,best):LB.get()).then(j=>{renderLB(best);renderMe(j&&j.ok===false?'Classifica non aggiornata (codice: '+esc(j.error||'?')+'). Riprova tra poco.':'')}).catch(()=>{renderLB(best);renderMe(p?NET_ERR:'')});
+  (p?LB.submit(p,best):LB.get()).then(j=>{
+    const lost=j&&j.ok===false&&['unknown','forbidden','invalid'].includes(j.error);
+    if(lost)store.set('knp_player',null);
+    renderLB(best);renderMe(!lost&&j&&j.ok===false?'Classifica non aggiornata (codice: '+esc(j.error||'?')+'). Riprova tra poco.':'');
+    if(lost){const f=$('regForm');if(f&&!f.querySelector('.reg-err')){const m=document.createElement('p');m.className='reg-err';m.textContent='Il tuo profilo non risulta in classifica: registrati di nuovo (30 secondi) e il record viene inviato subito.';f.appendChild(m)}}
+  }).catch(()=>{renderLB(best);renderMe(p?NET_ERR:'')});
 }
 $('regForm').addEventListener('submit',e=>{
   e.preventDefault();const f=new FormData(e.target);
