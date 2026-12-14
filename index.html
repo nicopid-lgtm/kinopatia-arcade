@@ -1634,7 +1634,7 @@ function gameOver(){
   $('best').textContent= score>=best&&score>0?'Nuovo record personale ✦':`Il tuo record: ${best}`;
   renderLB(best,true); renderMe();
   show('over'); $('over').scrollTop=0; fitAll($('over'));
-  (p?LB.submit(p,best):LB.get()).then(()=>{renderLB(best);renderMe()}).catch(()=>{renderLB(best);renderMe(p?NET_ERR:'')});
+  (p?LB.submit(p,best):LB.get()).then(j=>{renderLB(best);renderMe(j&&j.ok===false?'Classifica non aggiornata (codice: '+esc(j.error||'?')+'). Riprova tra poco.':'')}).catch(()=>{renderLB(best);renderMe(p?NET_ERR:'')});
 }
 $('regForm').addEventListener('submit',e=>{
   e.preventDefault();const f=new FormData(e.target);
